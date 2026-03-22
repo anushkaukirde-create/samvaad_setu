@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samvaad Setu AI Portal — Bridging Voices Beyond Barriers</title>
+    <meta name="description" content="Samvaad Setu AI Portal enables real-time communication for deaf and blind users via sign language, voice, and gesture recognition.">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- MediaPipe & TensorFlow.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic/holistic.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+</head>
+<body>
+
+    <!-- Emergency Flash Overlay -->
+    <div class="emergency-flash hidden" id="emergencyFlash"></div>
+
+    <!-- ====== HEADER ====== -->
+    <header class="site-header">
+        <div class="header-left">
+            <div class="logo-wrap">
+                <div class="logo-icon"><i class="fa-solid fa-hands-asl-interpreting"></i></div>
+                <div class="logo-text">
+                    <span class="logo-name">Samvaad Setu</span>
+                    <span class="logo-badge">AI Portal</span>
+                </div>
+            </div>
+            <p class="tagline">Bridging Voices Beyond Barriers</p>
+        </div>
+
+        <div class="header-right">
+            <!-- Language Selector -->
+            <div class="lang-wrap">
+                <i class="fa-solid fa-globe"></i>
+                <select id="languageSelect" class="glass-select">
+                    <option value="en-US">English</option>
+                    <option value="hi-IN">हिन्दी (Hindi)</option>
+                    <option value="mr-IN">मराठी (Marathi)</option>
+                </select>
+            </div>
+
+            <!-- Status Indicator -->
+            <div class="live-indicator">
+                <span class="pulse-dot"></span>
+                <span>Live</span>
+            </div>
+
+            <!-- Emergency Button -->
+            <button id="emergencyBtn" class="emergency-btn" title="Emergency Help">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>EMERGENCY</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ====== MAIN DASHBOARD ====== -->
+    <main class="dashboard">
+
+        <!-- ===========================
+             LEFT PANEL: Communication Hub
+             =========================== -->
+        <section class="panel comm-hub" id="commHub">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-regular fa-comments"></i>
+                    <h2>Communication Hub</h2>
+                </div>
+                <span class="panel-badge">LIVE</span>
+            </div>
+
+            <!-- Chat History -->
+            <div class="chat-history" id="chatHistory">
+                <div class="chat-welcome">
+                    <div class="welcome-icon"><i class="fa-solid fa-robot"></i></div>
+                    <p class="welcome-title">Welcome to Samvaad Setu</p>
+                    <p class="welcome-sub">Your AI accessibility companion is ready. Type, speak, or gesture to begin.</p>
+                </div>
+            </div>
+
+            <!-- Live Preview Bar -->
+            <div class="live-preview-bar" id="livePreview">
+                <i class="fa-solid fa-waveform-lines"></i>
+                <span id="livePreviewText">Start typing or speaking…</span>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-row">
+                    <button id="micBtn" class="ctrl-btn mic-btn" title="Voice Input (Speech to Text)">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+
+                    <div class="textarea-wrap">
+                        <textarea
+                            id="textInput"
+                            placeholder="Type your message…"
+                            rows="2"
+                            aria-label="Type message"
+                        ></textarea>
+                    </div>
+
+                    <button id="speakBtn" class="ctrl-btn speak-btn" title="Text to Voice">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+
+                    <button id="sendBtn" class="ctrl-btn send-btn" title="Send & Translate to Sign">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+
+                <div class="input-actions">
+                    <button id="clearBtn" class="text-btn"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                    <button id="copyBtn" class="text-btn"><i class="fa-regular fa-copy"></i> Copy</button>
+                    <span class="char-count" id="charCount">0 / 500</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===========================
+             CENTER PANEL: Sign Output
+             =========================== -->
+        <section class="panel sign-panel" id="signPanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-hands"></i>
+                    <h2>Sign Language Output</h2>
+                </div>
+                <a href="https://www.startasl.com/american-sign-language-alphabet/" target="_blank" class="learn-asl-link" title="Learn ASL">
+                    <i class="fa-solid fa-graduation-cap"></i> Learn ASL
+                </a>
+            </div>
+
+            <!-- Sign Display -->
+            <div class="sign-display" id="signDisplay">
+                <div class="sign-placeholder" id="signPlaceholder">
+                    <div class="placeholder-icon">
+                        <i class="fa-solid fa-hand-sparkles"></i>
+                    </div>
+                    <p>Sign language output will appear here</p>
+                    <p class="hint">Send a message to see the sign sequence</p>
+                </div>
+
+                <!-- Single GIF / Letter -->
+                <div class="sign-frame hidden" id="signFrame">
+                    <img id="signImg" src="" alt="Sign Language" class="sign-img">
+                    <div class="sign-letter-fallback hidden" id="signLetterFallback"></div>
+                </div>
+
+                <!-- Loading indicator -->
+                <div class="sign-loading hidden" id="signLoading">
+                    <div class="spinner"></div>
+                    <span>Processing AI…</span>
+                </div>
+            </div>
+
+            <!-- Current Word / Status Bar -->
+            <div class="sign-status-bar">
+                <div class="sign-status-label" id="signStatus">Waiting for input…</div>
+                <div class="sign-progress" id="signProgress">
+                    <div class="sign-progress-fill" id="signProgressFill"></div>
+                </div>
+                <div class="sign-word-strip" id="signWordStrip"></div>
+            </div>
+        </section>
+
+        <!-- ===========================
+             RIGHT PANEL: Gesture Input
+             =========================== -->
+        <section class="panel gesture-panel" id="gesturePanel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-video"></i>
+                    <h2>Gesture Input</h2>
+                </div>
+                <button id="cameraToggleBtn" class="toggle-cam-btn" title="Toggle camera">
+                    <i class="fa-solid fa-camera"></i> Start Camera
+                </button>
+            </div>
+
+            <!-- Camera Feed -->
+            <div class="camera-area" id="cameraArea">
+                <div class="cam-placeholder" id="camPlaceholder">
+                    <i class="fa-solid fa-camera-slash"></i>
+                    <p>Camera is off</p>
+                    <p class="hint">Click "Start Camera" to enable gesture detection</p>
+                </div>
+                <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+                <canvas id="outputCanvas" class="cam-canvas hidden" width="640" height="480"></canvas>
+                <div class="scan-line hidden" id="scanLine"></div>
+
+                <!-- Predicted Letter Overlay -->
+                <div class="gesture-overlay hidden" id="gestureOverlay">
+                    <div class="gesture-letter" id="gestureLetter">?</div>
+                    <div class="gesture-confidence" id="gestureConfidence">Detecting…</div>
+                </div>
+            </div>
+
+            <!-- Gesture Status -->
+            <div class="gesture-status-bar">
+                <div class="gesture-status-text" id="gestureStatusText">
+                    <i class="fa-solid fa-circle-info"></i> Camera off — start camera to detect gestures
+                </div>
+            </div>
+
+            <!-- Gesture Output -->
+            <div class="gesture-output" id="gestureOutput">
+                <div class="gesture-output-label">Detected Text:</div>
+                <div class="gesture-output-text" id="gestureOutputText">—</div>
+                <div class="gesture-output-actions hidden" id="gestureOutputActions">
+                    <button id="gestureSpeakBtn" class="text-btn">
+                        <i class="fa-solid fa-volume-high"></i> Speak
+                    </button>
+                    <button id="gestureAddBtn" class="text-btn">
+                        <i class="fa-solid fa-plus"></i> Add to Chat
+                    </button>
+                    <button id="gestureClearBtn" class="text-btn">
+                        <i class="fa-solid fa-trash-can"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ============================
+         EMERGENCY MODAL
+         ============================ -->
+    <div id="emergencyModal" class="modal-backdrop hidden">
+        <div class="emergency-modal">
+            <!-- Blinking Header -->
+            <div class="em-header">
+                <div class="em-icon-wrap">
+                    <i class="fa-solid fa-triangle-exclamation em-icon"></i>
+                </div>
+                <div class="em-title-wrap">
+                    <h1 class="em-title blink-text">EMERGENCY PROTOCOL ACTIVE</h1>
+                    <p class="em-subtitle">Safety Protocol Active</p>
+                </div>
+            </div>
+
+            <!-- Emergency Message -->
+            <div class="em-message-box">
+                <p class="em-message">"HELP ME, I NEED ASSISTANCE"</p>
+            </div>
+
+            <!-- Sign Language Preview in Emergency -->
+            <div class="em-sign-preview" id="emSignPreview">
+                <div class="em-sign-label"><i class="fa-solid fa-hands"></i> Broadcasting in Sign Language…</div>
+                <div class="em-sign-letters" id="emSignLetters"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="em-actions">
+                <button id="emHospitalBtn" class="em-action-btn em-hospital" title="Navigate to nearest hospital">
+                    <i class="fa-solid fa-hospital"></i>
+                    <span>Nearest Hospital</span>
+                </button>
+                <button id="emHomeBtn" class="em-action-btn em-home" title="Navigate home">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Navigate Home</span>
+                </button>
+                <button id="emFamilyBtn" class="em-action-btn em-family" title="Contact family">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Contact Family</span>
+                </button>
+            </div>
+
+            <!-- Family Contact Status -->
+            <div class="em-contact-status hidden" id="emContactStatus">
+                <i class="fa-solid fa-signal"></i>
+                <span id="emContactStatusText">Contacting family member…</span>
+            </div>
+
+            <!-- Cancel -->
+            <button id="cancelEmergencyBtn" class="em-cancel-btn">
+                <i class="fa-solid fa-xmark"></i> Cancel Emergency
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================
+         ASSISTANT GUIDE PANEL
+         ============================ -->
+    <div class="assistant-wrap" id="assistantWrap">
+        <!-- Floating Icon -->
+        <button class="assistant-fab" id="assistantFab" title="Samvaad Guide">
+            <i class="fa-solid fa-robot"></i>
+            <span class="fab-badge">?</span>
+        </button>
+
+        <!-- Guide Panel -->
+        <div class="guide-panel hidden" id="guidePanel">
+            <div class="guide-header">
+                <div class="guide-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div>
+                    <h3 class="guide-title">Hello! I am your Samvaad Guide.</h3>
+                    <p class="guide-sub">Here to help you navigate the portal</p>
+                </div>
+                <button class="guide-close" id="guideClose"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <ul class="guide-list">
+                <li>
+                    <span class="guide-icon"><i class="fa-regular fa-keyboard"></i></span>
+                    <p>Type text in <strong>Communication Hub</strong> and press Send or Enter</p>
+                </li>
+                <li>
+                    <span class="guide-icon"><i class="fa-solid fa-microphone"></i></span>
+                    <p>Use the <strong>microphone button</strong> for speech-to-text input</p>
+                </li>
+                <li>
+                    <span class="guide-icon"><i class="fa-solid fa-video"></i></span>
+                    <p>Use the <strong>camera panel</strong> for live A-Z gesture recognition</p>
+                </li>
+                <li>
+                    <span class="guide-icon"><i class="fa-solid fa-volume-high"></i></span>
+                    <p>Use the <strong>speak button</strong> to hear text read aloud</p>
+                </li>
+                <li>
+                    <span class="guide-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    <p>Press <strong>EMERGENCY</strong> button for immediate assistance alerts</p>
+                </li>
+                <li>
+                    <span class="guide-icon"><i class="fa-solid fa-globe"></i></span>
+                    <p>Change interface language using the <strong>language selector</strong> in the header</p>
+                </li>
+            </ul>
+            <div class="guide-footer">
+                <i class="fa-solid fa-heart"></i> Made with care for accessibility
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
